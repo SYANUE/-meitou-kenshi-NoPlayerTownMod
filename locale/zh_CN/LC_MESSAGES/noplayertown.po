@@ -1,0 +1,31 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: NoPlayerTown 0.1.0\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "No building makes a player town"
+msgstr "所有建筑都不生成玩家城镇"
+
+msgid "On: every building is read as if 'creates player town' were false. Off: the game's own values."
+msgstr "开：所有建筑都按“不生成玩家城镇”处理；关：使用游戏原始值。"
+
+msgid "Excluded building names (; separated)"
+msgstr "排除的建筑名（分号分隔）"
+
+msgid "Matched names keep the game's value. Separate with ; , | or ，；｜; width and spacing are ignored."
+msgstr "名称命中的建筑保持原始值。用分号、逗号、竖线（中英文标点都行）分隔；全角/半角与空格差异会被忽略。"
+
+msgid "Log placement checks"
+msgstr "记录放置检查"
+
+msgid "One log line per building checked against the placement rules, with its record id."
+msgstr "每个被放置规则检查的建筑写一行日志（含记录 ID），用来查名字填错没有。"
+
+msgid "Write the building report to the log"
+msgstr "把建筑报告写进日志"
+
+msgid "Lists what the filter changes and what the black list excludes."
+msgstr "列出被过滤的建筑和按名称排除的建筑。"

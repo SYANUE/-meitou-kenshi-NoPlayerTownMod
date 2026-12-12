@@ -1,0 +1,10 @@
+{
+  "id": "noplayertown",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "assemblies": [
+    "NoPlayerTown.dll"
+  ],
+  "entry": "NoPlayerTown.ModEntry",
+  "gameVersion": ">=0.27.1"
+}

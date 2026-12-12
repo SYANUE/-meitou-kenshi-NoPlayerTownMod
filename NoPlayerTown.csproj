@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- NoPlayerTown: every building is read as if FCS's "creates player town" were false.
+       The game supplies its own assemblies at run time, so they are referenced from the installed
+       Meitou version folder with Private="false" and never copied into the mod. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>NoPlayerTown</AssemblyName>
+    <RootNamespace>NoPlayerTown</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="MeitouClient">
+      <HintPath>$(MeitouDir)\MeitouClient.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Meitou.Data">
+      <HintPath>$(MeitouDir)\Meitou.Data.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Meitou.Simulation">
+      <HintPath>$(MeitouDir)\Meitou.Simulation.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Meitou.Core">
+      <HintPath>$(MeitouDir)\Meitou.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(MeitouDir)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Dev-only tools live inside this folder; they must not be compiled into the mod. -->
+    <Compile Remove="tools\**" />
+    <None Remove="tools\**" />
+    <Compile Remove="out\**" />
+    <None Remove="out\**" />
+  </ItemGroup>
+
+  <Target Name="CheckMeitouDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(MeitouDir)\MeitouClient.dll')"
+           Text="MeitouClient.dll not found in MeitouDir='$(MeitouDir)'. Run build.ps1, or pass -p:MeitouDir=your Meitou version folder." />
+  </Target>
+</Project>
