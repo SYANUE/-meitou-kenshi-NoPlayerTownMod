@@ -52,7 +52,11 @@ public static class FilterPatches
     {
         TownBlockPatched = TryPatch(context, FindTownBlock(), nameof(TownBlockPrefix), "PlacementRules.TownBlock");
         MayBuildInPatched = TryPatch(context, FindMayBuildIn(), nameof(MayBuildInPrefix), "PlacementRules.MayBuildIn");
-        TownForPatched = TryPatch(context, FindTownFor(), nameof(TownForPrefix), "ConstructionSystem.TownFor");
+
+        var townFor = FindTownFor(out int buildingArgument);
+        TownForPatched = buildingArgument >= 0
+            && TryPatch(context, townFor, "TownForPrefix" + buildingArgument,
+                $"ConstructionSystem.TownFor (building argument #{buildingArgument})");
 
         if (!TownBlockPatched && !TownForPatched)
             Log.Info("inactive: neither placement hook could be installed; the switch does nothing this session");
@@ -69,17 +73,33 @@ public static class FilterPatches
     static MethodInfo? FindMayBuildIn() => FirstBuildingArgument(nameof(PlacementRules.MayBuildIn), typeof(PlacementRules));
 
     /// <summary>
-    /// <c>ConstructionSystem.TownFor(World, BuildSite, BuildingBuildData, Vector3)</c>, the method that makes an outpost: private, and
-    /// found by name and its third parameter's type rather than by signature so a moved overload cannot be patched wrongly.
+    /// <c>ConstructionSystem.TownFor(…)</c>, the method that makes an outpost: private, and found by name and the building parameter's position
+    /// rather than by signature, so a moved overload cannot be patched wrongly. 0.27.x had
+    /// <c>TownFor(World, BuildSite, BuildingBuildData, Vector3)</c>; 0.28.0 added the faction and seat
+    /// (<c>TownFor(World, BuildSite, BuildingBuildData, Vector3, int, PlayerSeat)</c>), so the position is read instead of assumed.
     /// </summary>
-    static MethodInfo? FindTownFor()
+    static MethodInfo? FindTownFor(out int buildingArgument)
     {
+        buildingArgument = -1;
         foreach (var method in typeof(ConstructionSystem).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public))
         {
             if (method.Name != "TownFor") continue;
 
             var parameters = method.GetParameters();
-            if (parameters.Length == 4 && parameters[2].ParameterType == typeof(BuildingBuildData)) return method;
+            for (int index = 0; index < parameters.Length; index++)
+            {
+                if (parameters[index].ParameterType != typeof(BuildingBuildData)) continue;
+
+                // The prefix has one parameter per position it may stand at; a deeper one is left unpatched with its signature in the log.
+                if (index < 6)
+                {
+                    buildingArgument = index;
+                    return method;
+                }
+
+                Log.Info($"ConstructionSystem.TownFor: the building is argument #{index}, past the supported #{5} ({method})");
+                return null;
+            }
         }
 
         return null;
@@ -178,16 +198,47 @@ public static class FilterPatches
     }
 
     /// <summary>
-    /// The third parameter is the building's build data; the rest of the method (parent, existing town, the join ranges) runs unchanged.
+    /// The building's build data is one of the method's parameters; which one moved between game versions, so one prefix stands at each position
+    /// (<c>__0</c> for the first, as Harmony names them) and <see cref="Install"/> picks the one matching <see cref="FindTownFor"/>'s answer.
     /// </summary>
-    static void TownForPrefix(ref BuildingBuildData __2)
+    static void TownForPrefix0(ref BuildingBuildData __0) => TownForSwap(ref __0);
+
+    /// <summary>
+    /// See <see cref="TownForPrefix0"/>; the building is the method's second parameter.
+    /// </summary>
+    static void TownForPrefix1(ref BuildingBuildData __1) => TownForSwap(ref __1);
+
+    /// <summary>
+    /// See <see cref="TownForPrefix0"/>; the building is the method's third parameter.
+    /// </summary>
+    static void TownForPrefix2(ref BuildingBuildData __2) => TownForSwap(ref __2);
+
+    /// <summary>
+    /// See <see cref="TownForPrefix0"/>; the building is the method's fourth parameter.
+    /// </summary>
+    static void TownForPrefix3(ref BuildingBuildData __3) => TownForSwap(ref __3);
+
+    /// <summary>
+    /// See <see cref="TownForPrefix0"/>; the building is the method's fifth parameter.
+    /// </summary>
+    static void TownForPrefix4(ref BuildingBuildData __4) => TownForSwap(ref __4);
+
+    /// <summary>
+    /// See <see cref="TownForPrefix0"/>; the building is the method's sixth parameter.
+    /// </summary>
+    static void TownForPrefix5(ref BuildingBuildData __5) => TownForSwap(ref __5);
+
+    /// <summary>
+    /// The shared body of the <c>TownFor</c> prefixes: the method runs the rest unchanged, and returns no town for a filtered building.
+    /// </summary>
+    static void TownForSwap(ref BuildingBuildData data)
     {
-        bool creates = __2.CreatesPlayerTown;
-        bool changed = Swap(ref __2);
-        Note("TownFor", __2, creates, changed);
+        bool creates = data.CreatesPlayerTown;
+        bool changed = Swap(ref data);
+        Note("TownFor", data, creates, changed);
         if (!changed) return;
 
         if (Interlocked.Exchange(ref s_townForProbe, 1) == 0)
-            Log.Info($"probe: TownFor reads '{__2.Id}' as no town maker");
+            Log.Info($"probe: TownFor reads '{data.Id}' as no town maker");
     }
 }
